@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Share Screen</title>
+</head>
+
+<body style="background:#111;text-align:center;">
+
+<h1 style="color:white;">Share Your Screen</h1>
+
+<button onclick="start()"
+style="
+padding:20px;
+font-size:20px;
+border:none;
+border-radius:15px;
+cursor:pointer;">
+Start Share
+</button>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+<script>
+
+const socket = io("https://YOUR-RENDER-LINK.onrender.com");
+
+const peer = new RTCPeerConnection();
+
+async function start(){
+
+const stream =
+await navigator.mediaDevices.getDisplayMedia({
+video:true,
+audio:true
+});
+
+stream.getTracks().forEach(track=>{
+
+peer.addTrack(track, stream);
+
+});
+
+const offer = await peer.createOffer();
+
+await peer.setLocalDescription(offer);
+
+socket.emit("offer", offer);
+
+}
+
+peer.onicecandidate = (event)=>{
+
+if(event.candidate){
+
+socket.emit("candidate", event.candidate);
+
+}
+
+};
+
+socket.on("answer", async(answer)=>{
+
+await peer.setRemoteDescription(answer);
+
+});
+
+socket.on("candidate", async(candidate)=>{
+
+try{
+await peer.addIceCandidate(candidate);
+}catch(e){}
+
+});
+
+</script>
+
+</body>
+</html>

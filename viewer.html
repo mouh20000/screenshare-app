@@ -1,0 +1,32 @@
+<video id="video" autoplay playsinline></video>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+<script>
+const socket = io("https://YOUR_RENDER_SERVER.onrender.com");
+
+const peer = new RTCPeerConnection();
+
+peer.ontrack = (event) => {
+  document.getElementById("video").srcObject = event.streams[0];
+};
+
+socket.on("offer", async (offer) => {
+  await peer.setRemoteDescription(offer);
+
+  const answer = await peer.createAnswer();
+  await peer.setLocalDescription(answer);
+
+  socket.emit("answer", answer);
+});
+
+socket.on("candidate", async (candidate) => {
+  await peer.addIceCandidate(candidate);
+});
+
+peer.onicecandidate = (event) => {
+  if(event.candidate){
+    socket.emit("candidate", event.candidate);
+  }
+};
+</script>
